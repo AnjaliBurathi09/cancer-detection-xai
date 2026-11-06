@@ -15,6 +15,9 @@ env/
 data/raw/*
 data/processed/*
 data/external/*
+data/**/*.dcm
+data/**/*.npz
+*.s5cmd
 
 # Model files
 models/*.pt
@@ -24,6 +27,8 @@ models/*.onnx
 # Experiment outputs
 experiments/*
 mlruns/
+outputs/
+mask_overlay.png
 
 # Environment
 .env
