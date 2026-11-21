@@ -13,11 +13,6 @@ from torch.nn import functional as F
 from torch.utils.data import DataLoader, Dataset
 
 
-TRAIN_CASES = ("LIDC-IDRI-0001", "LIDC-IDRI-0002", "LIDC-IDRI-0004")
-VALIDATION_CASES = ("LIDC-IDRI-0008",)
-TEST_CASES = ("LIDC-IDRI-0009",)
-
-
 class SliceDataset(Dataset):
     def __init__(self, records: list[tuple[torch.Tensor, torch.Tensor]]):
         self.records = records
@@ -51,6 +46,19 @@ def make_records(data_dir: Path, case_ids: tuple[str, ...], size: int) -> list[t
             records.append((image_tensor[0], mask_tensor[0]))
         print(f"{case_id}: {len(positive)} positive + {len(chosen_negative)} negative slices")
     return records
+
+
+def split_cases(data_dir: Path) -> tuple[tuple[str, ...], tuple[str, ...], tuple[str, ...]]:
+    """Create a reproducible patient-level 80/10/10 split from processed cases."""
+    cases = sorted(path.stem for path in data_dir.glob("LIDC-IDRI-*.npz"))
+    if len(cases) < 10:
+        raise ValueError("At least 10 processed annotated cases are required for this split.")
+    random.Random(7).shuffle(cases)
+    holdout_count = max(1, round(len(cases) * 0.1))
+    test_cases = tuple(cases[-holdout_count:])
+    validation_cases = tuple(cases[-2 * holdout_count:-holdout_count])
+    training_cases = tuple(cases[:-2 * holdout_count])
+    return training_cases, validation_cases, test_cases
 
 
 class TinyUNet(nn.Module):
@@ -120,8 +128,9 @@ def main() -> None:
     torch.manual_seed(7)
     np.random.seed(7)
     random.seed(7)
-    train_records = make_records(args.data_dir, TRAIN_CASES, args.size)
-    validation_records = make_records(args.data_dir, VALIDATION_CASES, args.size)
+    train_cases, validation_cases, test_cases = split_cases(args.data_dir)
+    train_records = make_records(args.data_dir, train_cases, args.size)
+    validation_records = make_records(args.data_dir, validation_cases, args.size)
     train_loader = DataLoader(SliceDataset(train_records), batch_size=8, shuffle=True)
     validation_loader = DataLoader(SliceDataset(validation_records), batch_size=8)
     model = TinyUNet()
@@ -130,7 +139,9 @@ def main() -> None:
     output_path = Path("models/tiny_unet_baseline.pt")
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
-    print(f"Patient split — train: {TRAIN_CASES}; validation: {VALIDATION_CASES}; held-out test: {TEST_CASES}")
+    print(f"Patient split — train ({len(train_cases)}): {train_cases}")
+    print(f"Validation ({len(validation_cases)}): {validation_cases}")
+    print(f"Held-out test ({len(test_cases)}): {test_cases}")
     for epoch in range(1, args.epochs + 1):
         model.train()
         losses = []

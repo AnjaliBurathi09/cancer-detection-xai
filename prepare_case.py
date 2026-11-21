@@ -52,7 +52,11 @@ def load_case(case_dir: Path) -> tuple[np.ndarray, np.ndarray, list[str]]:
     for seg_path in sorted(case_dir.rglob("SEG_*/*.dcm")):
         segmentation = pydicom.dcmread(seg_path)
         mask = np.zeros(volume_hu.shape, dtype=np.uint8)
-        for frame_index, frame in enumerate(segmentation.pixel_array):
+        frames = segmentation.pixel_array
+        # pydicom returns a 2D array for a single-frame SEG object.
+        if frames.ndim == 2:
+            frames = frames[np.newaxis, ...]
+        for frame_index, frame in enumerate(frames):
             uid = source_instance_uid(segmentation.PerFrameFunctionalGroupsSequence[frame_index])
             if uid not in uid_to_slice:
                 raise ValueError(f"SEG frame references a CT slice not found in the case: {uid}")
@@ -71,7 +75,13 @@ def main() -> None:
     parser.add_argument("--output-dir", type=Path, default=Path("data/processed"))
     args = parser.parse_args()
 
-    volume_hu, radiologist_masks, annotation_nodules = load_case(args.case_dir)
+    try:
+        volume_hu, radiologist_masks, annotation_nodules = load_case(args.case_dir)
+    except FileNotFoundError as error:
+        if str(error).startswith("No SEG DICOM files found"):
+            print(f"Skipped: {args.case_dir.name} has no SEG annotation.")
+            return
+        raise
     unique_nodules = list(dict.fromkeys(annotation_nodules))
     nodule_masks: list[np.ndarray] = []
     agreement_masks: list[np.ndarray] = []
