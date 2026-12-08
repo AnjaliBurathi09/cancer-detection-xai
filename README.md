@@ -26,6 +26,7 @@ An educational, research-only project for CT nodule segmentation using the publi
 - DICOM SEG mask extraction, preserving radiologist annotations by nodule
 - Patient-level train/validation/test split
 - Full-scan and lightweight reference-centred ROI segmentation baselines
+- Research-only heuristic candidate proposal and candidate-recall evaluation
 - Held-out evaluation, Grad-CAM, and a local Streamlit dashboard
 
 ## Local setup
@@ -81,6 +82,8 @@ or generated patient-level artifacts.
 ## Current baseline results
 
 The full-scan baseline did not generalize to the held-out test patients. The reference-centred ROI experiment achieved a held-out Dice of `0.1047`. This is a research baseline, not evidence of diagnostic performance. See [`reports/baseline_results.md`](reports/baseline_results.md) for details.
+
+The exploratory heuristic candidate generator reached validation recall `0.7000`, but held-out recall was only `0.1875`; it is not suitable for end-to-end detection.
 
 ## Next research steps
 

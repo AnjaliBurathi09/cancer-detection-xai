@@ -31,12 +31,25 @@ does not perform automatic full-scan nodule detection.
 - Held-out ROI Dice: `0.1047`
 - Example Grad-CAM output: `outputs/roi_xai_LIDC-IDRI-0013.png`
 
+## Heuristic candidate-proposal baseline
+
+A 2D Laplacian-of-Gaussian heuristic proposed up to 20 candidate locations per
+case, processing every fourth CT slice. It was evaluated against the annotated
+nodule masks with a four-slice and 64-pixel matching tolerance.
+
+- Validation candidate recall: `7/10 = 0.7000`
+- Held-out candidate recall: `3/16 = 0.1875`
+
+Conclusion: the heuristic does not generalize reliably and is not suitable as
+an end-to-end detection stage. These scores are research measurements, not
+clinical sensitivity.
+
 ## Limitations and next work
 
 1. The cohort is too small for clinical claims or reliable generalization.
 2. More diverse training data and independent external validation are needed.
-3. A full-scan candidate-generation/detection stage is required before ROI
-   segmentation can become an end-to-end pipeline.
+3. A learned, externally validated full-scan candidate-generation/detection
+   stage is required before ROI segmentation can become an end-to-end pipeline.
 4. Evaluation should add sensitivity, specificity, lesion-level recall, and
    confidence intervals.
 5. Any future deployment requires clinical, privacy, security, and regulatory
